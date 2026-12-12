@@ -131,6 +131,35 @@ class BackupJsonTest {
     }
 
     @Test
+    fun `import normalization trims player names`() {
+        val padded = round(
+            players = listOf(
+                PlayerDto("p1", "  Alex  ", 0, listOf(HoleScoreDto(1, 3), HoleScoreDto(2, 4))),
+                PlayerDto("p2", " Sam ", 1, listOf(HoleScoreDto(1, 3), HoleScoreDto(2, 3)))
+            )
+        )
+
+        val normalized = padded.normalizedForImport()
+
+        assertEquals(listOf("Alex", "Sam"), normalized.players.map { it.name })
+        assertTrue(normalized.isValid())
+    }
+
+    @Test
+    fun `whitespace only player name stays invalid after normalization`() {
+        val blank = round(
+            players = listOf(
+                PlayerDto("p1", "   ", 0, listOf(HoleScoreDto(1, 3), HoleScoreDto(2, 4)))
+            )
+        )
+
+        val normalized = blank.normalizedForImport()
+
+        assertEquals("", normalized.players.single().name)
+        assertFalse(normalized.isValid())
+    }
+
+    @Test
     fun `entities keep round id and generate local player ids`() {
         val (entity, players, scores) = round().toEntities()
 

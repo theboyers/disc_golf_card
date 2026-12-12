@@ -81,4 +81,19 @@ abstract class RoundDao {
         insertScoresIgnore(scores)
         return true
     }
+
+    /**
+     * Imports every round in a single transaction: either all insertable rounds are stored or a
+     * failure leaves the database untouched. Returns how many rounds were actually inserted.
+     */
+    @Transaction
+    open suspend fun importRounds(
+        rounds: List<Triple<RoundEntity, List<PlayerEntity>, List<HoleScoreEntity>>>
+    ): Int {
+        var imported = 0
+        rounds.forEach { (round, players, scores) ->
+            if (importRound(round, players, scores)) imported++
+        }
+        return imported
+    }
 }

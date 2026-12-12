@@ -94,19 +94,9 @@ class RoundRepository(private val dao: RoundDao) {
     }
 
     suspend fun import(rounds: List<RoundDto>): ImportResult = withContext(Dispatchers.IO) {
-        var imported = 0
-        var duplicates = 0
-        var invalid = 0
-
-        rounds.forEach { original ->
-            val dto = original.normalizedForImport()
-            if (!dto.isValid()) {
-                invalid++
-                return@forEach
-            }
-            val (round, players, scores) = dto.toEntities()
-            if (dao.importRound(round, players, scores)) imported++ else duplicates++
-        }
-        ImportResult(imported, duplicates, invalid)
+        val valid = rounds.map { it.normalizedForImport() }.filter { it.isValid() }
+        val invalid = rounds.size - valid.size
+        val imported = dao.importRounds(valid.map { it.toEntities() })
+        ImportResult(imported, valid.size - imported, invalid)
     }
 }

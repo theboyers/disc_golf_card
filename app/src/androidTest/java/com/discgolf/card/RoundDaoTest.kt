@@ -114,6 +114,41 @@ class RoundDaoTest {
     }
 
     @Test
+    fun importIsAllOrNothing() = runBlocking {
+        db.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER fail_boom BEFORE INSERT ON players WHEN NEW.name = 'Boom' " +
+                "BEGIN SELECT RAISE(ABORT, 'boom'); END"
+        )
+
+        val rounds = listOf(
+            exportedRound(),
+            exportedRound().copy(
+                id = "second-round",
+                players = listOf(
+                    PlayerDto(
+                        id = "boom-player",
+                        name = "Boom",
+                        position = 0,
+                        scores = listOf(HoleScoreDto(1, 3), HoleScoreDto(2, 4))
+                    )
+                )
+            )
+        )
+
+        var thrown = false
+        try {
+            repository.import(rounds)
+        } catch (expected: Exception) {
+            thrown = true
+        }
+
+        assertTrue(thrown)
+        assertEquals(0, count("rounds"))
+        assertEquals(0, count("players"))
+        assertEquals(0, count("hole_scores"))
+    }
+
+    @Test
     fun deleteCascadesPlayersAndScores() = runBlocking {
         val id = repository.startRound(config)
         repository.finishRound(id)

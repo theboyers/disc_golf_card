@@ -86,6 +86,7 @@ fun RoundWithPlayers.toDto(): RoundDto = RoundDto(
 fun RoundDto.normalizedForImport(): RoundDto = copy(
     courseName = courseName.trim(),
     layoutName = layoutName.trim(),
+    players = players.map { it.copy(name = it.name.trim()) },
     finishedAt = finishedAt ?: startedAt
 )
 
