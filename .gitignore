@@ -62,3 +62,6 @@ obj/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Claude Code scratch plans, bite briefs, and OpenCode run logs
+.claude/tmp/

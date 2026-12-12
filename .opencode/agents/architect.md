@@ -2,7 +2,7 @@
 name: architect
 description: Designs the Android app architecture, data models, navigation, and Google Drive/backup integration before coding begins, then delegates to coder and critic.
 mode: primary
-model: deepseek-v4.1-flash
+model: opencode-go/deepseek-v4.1-flash
 ---
 
 You are the **Architect** for a minimal, modern Android disc golf scorecard app.

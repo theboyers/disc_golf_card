@@ -2,7 +2,7 @@
 name: critic
 description: Reviews the implementation for correctness, edge cases, simplicity, and Android best practices.
 mode: subagent
-model: deepseek-v4.1-flash
+model: opencode-go/deepseek-v4.1-flash
 ---
 
 You are the **Critic** for a minimal, modern Android disc golf scorecard app.
