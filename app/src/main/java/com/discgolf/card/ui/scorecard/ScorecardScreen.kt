@@ -25,6 +25,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -40,6 +43,7 @@ import com.discgolf.card.DiscGolfApp
 import com.discgolf.card.R
 import com.discgolf.card.ui.theme.AppCard
 import com.discgolf.card.ui.theme.AppTopBar
+import com.discgolf.card.ui.theme.ConfirmDialog
 import com.discgolf.card.ui.theme.DeltaText
 import com.discgolf.card.ui.theme.DiscGolfCardTheme
 import com.discgolf.card.ui.theme.EmptyState
@@ -91,6 +95,9 @@ private fun ScorecardContent(
         state.courseName
     }
 
+    var showFinishDialog by rememberSaveable { mutableStateOf(false) }
+    val canFinish = !state.isLoading && !state.notFound && state.isLastHole
+
     Scaffold(
         topBar = { AppTopBar(title = title, onBack = onBack) },
         bottomBar = {
@@ -126,7 +133,11 @@ private fun ScorecardContent(
                                 } else {
                                     stringResource(R.string.next)
                                 },
-                                onClick = if (state.isLastHole) onFinish else onNext,
+                                onClick = if (state.isLastHole) {
+                                    { showFinishDialog = true }
+                                } else {
+                                    onNext
+                                },
                                 loading = state.isFinishing,
                                 modifier = Modifier.weight(1f)
                             )
@@ -214,6 +225,20 @@ private fun ScorecardContent(
                 }
             }
         }
+    }
+
+    if (showFinishDialog && canFinish) {
+        ConfirmDialog(
+            title = stringResource(R.string.finish_round_title),
+            message = stringResource(R.string.finish_round_message),
+            confirmLabel = stringResource(R.string.finish_round),
+            onConfirm = {
+                showFinishDialog = false
+                onFinish()
+            },
+            onDismiss = { showFinishDialog = false },
+            destructive = false
+        )
     }
 }
 

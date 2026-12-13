@@ -45,6 +45,8 @@
     <string name="previous">Previous</string>
     <string name="next">Next</string>
     <string name="finish_round">Finish round</string>
+    <string name="finish_round_title">Finish round?</string>
+    <string name="finish_round_message">You can\'t edit scores after finishing.</string>
     <string name="round_not_found">Round not found</string>
     <string name="round_not_found_message">This round is no longer on this device.</string>
 
