@@ -63,6 +63,7 @@ class SetupActions(
     val onPlayerNameChange: (String, String) -> Unit = { _, _ -> },
     val onAddPlayer: () -> Unit = {},
     val onRemovePlayer: (String) -> Unit = {},
+    val onClearPrefill: () -> Unit = {},
     val onStart: () -> Unit = {},
     val onResumeDraft: (String) -> Unit = {},
     val onDiscardDraft: () -> Unit = {},
@@ -103,6 +104,7 @@ fun SetupScreen(
             onPlayerNameChange = viewModel::onPlayerNameChange,
             onAddPlayer = viewModel::addPlayer,
             onRemovePlayer = viewModel::removePlayer,
+            onClearPrefill = viewModel::clearPrefill,
             onStart = viewModel::onStartClicked,
             onResumeDraft = onOpenDraft,
             onDiscardDraft = viewModel::discardDraft,
@@ -300,6 +302,28 @@ private fun SetupContent(
                             Text(stringResource(R.string.add_player))
                         }
                     }
+
+                    if (state.isPrefilled) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Space.sm)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.setup_prefilled_hint),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(
+                                onClick = actions.onClearPrefill,
+                                enabled = !state.isStarting,
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) {
+                                Text(stringResource(R.string.clear))
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -354,7 +378,8 @@ private fun SetupPreview() {
                 layoutName = "Blue",
                 players = listOf(PlayerInput(name = "Alex"), PlayerInput(name = "Sam")),
                 startingHoleText = "14",
-                overallParText = "54"
+                overallParText = "54",
+                isPrefilled = true
             ),
             draft = null,
             actions = SetupActions()
@@ -371,7 +396,8 @@ private fun SetupDarkPreview() {
                 courseName = "Birch Park",
                 players = listOf(PlayerInput(name = "Alex"), PlayerInput(name = "Sam")),
                 startingHoleText = "14",
-                overallParText = "54"
+                overallParText = "54",
+                isPrefilled = true
             ),
             draft = null,
             actions = SetupActions()

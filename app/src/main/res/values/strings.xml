@@ -11,6 +11,8 @@
     <string name="course">Course</string>
     <string name="course_placeholder">e.g. Birch Park</string>
     <string name="course_required">Enter a course name</string>
+    <string name="setup_prefilled_hint">Filled in from your last round</string>
+    <string name="clear">Clear</string>
     <string name="layout">Layout (optional)</string>
     <string name="layout_placeholder">e.g. Blue</string>
     <string name="holes">Holes</string>

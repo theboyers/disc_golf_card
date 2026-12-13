@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -42,7 +43,9 @@ data class SetupUiState(
     val overallParText: String = "",
     val errors: SetupErrors = SetupErrors(),
     val isStarting: Boolean = false,
-    val showDraftWarning: Boolean = false
+    val showDraftWarning: Boolean = false,
+    val isPrefilled: Boolean = false,
+    val isParPrefilled: Boolean = false
 ) {
     val holeCount: Int? get() = holeCountText.toIntOrNull()?.takeIf { it in 1..MAX_HOLES }
     val canAddPlayer: Boolean get() = players.size < MAX_PLAYERS
@@ -63,55 +66,131 @@ class SetupViewModel(private val repository: RoundRepository) : ViewModel() {
     private val _events = Channel<SetupEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
-    fun onCourseChange(value: String) = update {
-        copy(courseName = value, errors = errors.copy(courseRequired = false))
+    init {
+        viewModelScope.launch {
+            // Wait for real history so a form opened before an import still gets seeded.
+            val latest = repository.observeHistory().first { it.isNotEmpty() }.first()
+            val current = _state.value
+            val seeded = seedFromRound(latest, current)
+            if (seeded !== current) {
+                _state.value = seeded.copy(
+                    isPrefilled = true,
+                    isParPrefilled = seeded.overallParText.isNotEmpty()
+                )
+            }
+        }
     }
 
-    fun onLayoutChange(value: String) = update { copy(layoutName = value) }
+    fun onCourseChange(value: String) = update {
+        if (courseName == value) {
+            this
+        } else {
+            val cleared = clearParIfPrefilled()
+            cleared.copy(
+                courseName = value,
+                errors = cleared.errors.copy(courseRequired = false),
+                isPrefilled = false
+            )
+        }
+    }
+
+    fun onLayoutChange(value: String) = update {
+        if (layoutName == value) {
+            this
+        } else {
+            clearParIfPrefilled().copy(layoutName = value, isPrefilled = false)
+        }
+    }
 
     fun onHoleCountChange(value: String) = update {
-        copy(
-            holeCountText = value.take(2),
-            errors = errors.copy(holeCountInvalid = false, startingHoleInvalid = false)
-        )
+        val text = value.take(2)
+        if (text == holeCountText) {
+            this
+        } else {
+            val cleared = clearParIfPrefilled()
+            cleared.copy(
+                holeCountText = text,
+                errors = cleared.errors.copy(holeCountInvalid = false, startingHoleInvalid = false),
+                isPrefilled = false
+            )
+        }
     }
 
     fun onHolePreset(value: Int) = update {
-        copy(
-            holeCountText = value.toString(),
-            errors = errors.copy(holeCountInvalid = false, startingHoleInvalid = false)
-        )
+        val text = value.toString()
+        if (text == holeCountText) {
+            this
+        } else {
+            val cleared = clearParIfPrefilled()
+            cleared.copy(
+                holeCountText = text,
+                errors = cleared.errors.copy(holeCountInvalid = false, startingHoleInvalid = false),
+                isPrefilled = false
+            )
+        }
     }
 
     fun onStartingHoleChange(value: String) = update {
-        copy(startingHoleText = value.take(2), errors = errors.copy(startingHoleInvalid = false))
+        val text = value.take(2)
+        if (text == startingHoleText) {
+            this
+        } else {
+            copy(
+                startingHoleText = text,
+                errors = errors.copy(startingHoleInvalid = false),
+                isPrefilled = false
+            )
+        }
     }
 
     fun onOverallParChange(value: String) = update {
-        copy(overallParText = value.take(3), errors = errors.copy(overallParInvalid = false))
+        val text = value.take(3)
+        if (text == overallParText) {
+            this
+        } else {
+            copy(
+                overallParText = text,
+                errors = errors.copy(overallParInvalid = false),
+                isParPrefilled = false,
+                isPrefilled = false
+            )
+        }
     }
 
     fun addPlayer() = update {
         if (players.size >= MAX_PLAYERS) {
             this
         } else {
-            copy(players = players + PlayerInput())
+            copy(players = players + PlayerInput(), isPrefilled = false)
         }
     }
 
     fun removePlayer(id: String) = update {
-        if (players.size <= 1) {
+        if (players.size <= 1 || players.none { it.id == id }) {
             this
         } else {
-            copy(players = players.filterNot { it.id == id })
+            copy(players = players.filterNot { it.id == id }, isPrefilled = false)
         }
     }
 
     fun onPlayerNameChange(id: String, name: String) = update {
-        copy(
-            players = players.map { if (it.id == id) it.copy(name = name) else it },
-            errors = errors.copy(blankPlayerIds = errors.blankPlayerIds - id)
-        )
+        val player = players.firstOrNull { it.id == id }
+        if (player == null || player.name == name) {
+            this
+        } else {
+            copy(
+                players = players.map { if (it.id == id) it.copy(name = name) else it },
+                errors = errors.copy(blankPlayerIds = errors.blankPlayerIds - id),
+                isPrefilled = false
+            )
+        }
+    }
+
+    /** Drops the last-round seed so nothing the user typed can be wiped by the Clear action. */
+    fun clearPrefill() {
+        val current = _state.value
+        if (!current.isPrefilled || current.isStarting) return
+        _state.value = SetupUiState()
     }
 
     fun onStartClicked() {
@@ -164,8 +243,24 @@ class SetupViewModel(private val repository: RoundRepository) : ViewModel() {
     }
 
     private fun update(block: SetupUiState.() -> SetupUiState) {
-        _state.value = _state.value.block()
+        val current = _state.value
+        val next = current.block()
+        if (next != current) _state.value = next
     }
+
+    /**
+     * A different course/layout makes the seeded par ambiguous, so the pre-filled par is dropped.
+     */
+    private fun SetupUiState.clearParIfPrefilled(): SetupUiState =
+        if (isParPrefilled) {
+            copy(
+                overallParText = "",
+                errors = errors.copy(overallParInvalid = false),
+                isParPrefilled = false
+            )
+        } else {
+            this
+        }
 
     private fun validate(state: SetupUiState): SetupErrors {
         val holeCount = state.holeCount
