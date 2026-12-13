@@ -19,11 +19,13 @@ import com.discgolf.card.R
 import com.discgolf.card.ui.theme.AppTopBar
 import com.discgolf.card.ui.theme.EmptyState
 import com.discgolf.card.ui.theme.LoadingState
+import com.discgolf.card.ui.theme.SettingsAction
 
 @Composable
 fun RoundDetailScreen(
     roundId: String,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     val app = LocalContext.current.applicationContext as DiscGolfApp
     val viewModel: RoundResultViewModel = viewModel(
@@ -36,7 +38,10 @@ fun RoundDetailScreen(
             AppTopBar(
                 title = stringResource(R.string.round_title),
                 onBack = onBack,
-                actions = { ShareRoundAction(state.shareText) }
+                actions = {
+                    ShareRoundAction(state.shareText)
+                    SettingsAction(onClick = onOpenSettings)
+                }
             )
         }
     ) { innerPadding ->

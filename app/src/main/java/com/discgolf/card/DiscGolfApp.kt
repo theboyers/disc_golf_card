@@ -4,6 +4,7 @@ import android.app.Application
 import com.discgolf.card.data.AppDatabase
 import com.discgolf.card.data.FileTransfer
 import com.discgolf.card.data.RoundRepository
+import com.discgolf.card.data.ThemePreferences
 
 class DiscGolfApp : Application() {
 
@@ -12,4 +13,6 @@ class DiscGolfApp : Application() {
     val repository: RoundRepository by lazy { RoundRepository(database.roundDao()) }
 
     val fileTransfer: FileTransfer by lazy { FileTransfer(this, repository) }
+
+    val themePreferences: ThemePreferences by lazy { ThemePreferences(this) }
 }

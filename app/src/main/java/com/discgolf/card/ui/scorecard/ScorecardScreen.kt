@@ -51,6 +51,7 @@ import com.discgolf.card.ui.theme.HoleProgress
 import com.discgolf.card.ui.theme.LoadingState
 import com.discgolf.card.ui.theme.PrimaryButton
 import com.discgolf.card.ui.theme.ScoreText
+import com.discgolf.card.ui.theme.SettingsAction
 import com.discgolf.card.ui.theme.Space
 import com.discgolf.card.ui.theme.StepperButton
 
@@ -58,7 +59,8 @@ import com.discgolf.card.ui.theme.StepperButton
 fun ScorecardScreen(
     roundId: String,
     onBack: () -> Unit,
-    onFinished: () -> Unit
+    onFinished: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     val app = LocalContext.current.applicationContext as DiscGolfApp
     val viewModel: ScorecardViewModel = viewModel(
@@ -73,6 +75,7 @@ fun ScorecardScreen(
     ScorecardContent(
         state = state,
         onBack = onBack,
+        onOpenSettings = onOpenSettings,
         onPrevious = viewModel::previous,
         onNext = viewModel::next,
         onAdjust = viewModel::adjust,
@@ -84,6 +87,7 @@ fun ScorecardScreen(
 private fun ScorecardContent(
     state: ScorecardUiState,
     onBack: () -> Unit,
+    onOpenSettings: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onAdjust: (String, Int) -> Unit,
@@ -99,7 +103,13 @@ private fun ScorecardContent(
     val canFinish = !state.isLoading && !state.notFound && state.isLastHole
 
     Scaffold(
-        topBar = { AppTopBar(title = title, onBack = onBack) },
+        topBar = {
+            AppTopBar(
+                title = title,
+                onBack = onBack,
+                actions = { SettingsAction(onClick = onOpenSettings) }
+            )
+        },
         bottomBar = {
             if (!state.isLoading && !state.notFound) {
                 Surface(color = MaterialTheme.colorScheme.background) {
@@ -316,6 +326,7 @@ private fun ScorecardPreview() {
                 )
             ),
             onBack = {},
+            onOpenSettings = {},
             onPrevious = {},
             onNext = {},
             onAdjust = { _, _ -> },
@@ -343,6 +354,7 @@ private fun ScorecardDarkPreview() {
                 )
             ),
             onBack = {},
+            onOpenSettings = {},
             onPrevious = {},
             onNext = {},
             onAdjust = { _, _ -> },

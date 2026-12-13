@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -14,6 +15,7 @@ import com.discgolf.card.ui.history.HistoryScreen
 import com.discgolf.card.ui.result.RoundDetailScreen
 import com.discgolf.card.ui.result.SummaryScreen
 import com.discgolf.card.ui.scorecard.ScorecardScreen
+import com.discgolf.card.ui.settings.SettingsScreen
 import com.discgolf.card.ui.setup.SetupScreen
 import kotlinx.serialization.Serializable
 
@@ -31,6 +33,9 @@ data object History
 
 @Serializable
 data class RoundDetail(val roundId: String)
+
+@Serializable
+data object Settings
 
 @Composable
 fun AppNav() {
@@ -54,7 +59,10 @@ fun AppNav() {
             SetupScreen(
                 onOpenScorecard = { navController.navigate(Scorecard(it)) },
                 onOpenDraft = { navController.navigate(Scorecard(it)) },
-                onOpenHistory = { navController.navigate(History) }
+                onOpenHistory = { navController.navigate(History) },
+                onOpenSettings = {
+                    navController.navigate(Settings) { launchSingleTop = true }
+                }
             )
         }
 
@@ -67,6 +75,9 @@ fun AppNav() {
                     navController.navigate(Summary(route.roundId)) {
                         popUpTo<Scorecard> { inclusive = true }
                     }
+                },
+                onOpenSettings = {
+                    navController.navigate(Settings) { launchSingleTop = true }
                 }
             )
         }
@@ -82,7 +93,10 @@ fun AppNav() {
                     }
                 },
                 onViewHistory = { navController.navigate(History) },
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onOpenSettings = {
+                    navController.navigate(Settings) { launchSingleTop = true }
+                }
             )
         }
 
@@ -95,6 +109,9 @@ fun AppNav() {
                         popUpTo<Setup> { inclusive = true }
                         launchSingleTop = true
                     }
+                },
+                onOpenSettings = {
+                    navController.navigate(Settings) { launchSingleTop = true }
                 }
             )
         }
@@ -103,8 +120,15 @@ fun AppNav() {
             val route = entry.toRoute<RoundDetail>()
             RoundDetailScreen(
                 roundId = route.roundId,
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onOpenSettings = {
+                    navController.navigate(Settings) { launchSingleTop = true }
+                }
             )
+        }
+
+        composable<Settings> {
+            SettingsScreen(onBack = dropUnlessResumed { navController.popBackStack() })
         }
     }
 }

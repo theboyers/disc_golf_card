@@ -65,13 +65,15 @@ import com.discgolf.card.ui.theme.ConfirmDialog
 import com.discgolf.card.ui.theme.DiscGolfCardTheme
 import com.discgolf.card.ui.theme.EmptyState
 import com.discgolf.card.ui.theme.LoadingState
+import com.discgolf.card.ui.theme.SettingsAction
 import com.discgolf.card.ui.theme.Space
 
 @Composable
 fun HistoryScreen(
     onBack: () -> Unit,
     onRoundClick: (String) -> Unit,
-    onStartRound: () -> Unit
+    onStartRound: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     val app = LocalContext.current.applicationContext as DiscGolfApp
     val viewModel: HistoryViewModel = viewModel(
@@ -129,7 +131,8 @@ fun HistoryScreen(
         onDeleteClick = { pendingDelete = it },
         onExportToDrive = viewModel::shareBackup,
         onImportClick = { importLauncher.launch(arrayOf("*/*")) },
-        onSelectTag = viewModel::selectTag
+        onSelectTag = viewModel::selectTag,
+        onOpenSettings = onOpenSettings
     )
 
     pendingDelete?.let { row ->
@@ -157,7 +160,8 @@ private fun HistoryContent(
     onDeleteClick: (HistoryRow) -> Unit,
     onExportToDrive: () -> Unit,
     onImportClick: () -> Unit,
-    onSelectTag: (RoundTag?) -> Unit
+    onSelectTag: (RoundTag?) -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     var menuOpen by remember { mutableStateOf(false) }
 
@@ -167,6 +171,7 @@ private fun HistoryContent(
                 title = stringResource(R.string.history_title),
                 onBack = onBack,
                 actions = {
+                    SettingsAction(onClick = onOpenSettings)
                     Box {
                         IconButton(onClick = { menuOpen = true }) {
                             Icon(
@@ -421,7 +426,8 @@ private fun HistoryPreview() {
             onDeleteClick = {},
             onExportToDrive = {},
             onImportClick = {},
-            onSelectTag = {}
+            onSelectTag = {},
+            onOpenSettings = {}
         )
     }
 }
@@ -449,7 +455,8 @@ private fun HistoryFilterPreview() {
             onDeleteClick = {},
             onExportToDrive = {},
             onImportClick = {},
-            onSelectTag = {}
+            onSelectTag = {},
+            onOpenSettings = {}
         )
     }
 }
@@ -472,7 +479,8 @@ private fun HistoryFilterDarkPreview() {
             onDeleteClick = {},
             onExportToDrive = {},
             onImportClick = {},
-            onSelectTag = {}
+            onSelectTag = {},
+            onOpenSettings = {}
         )
     }
 }
@@ -490,7 +498,8 @@ private fun HistoryDarkPreview() {
             onDeleteClick = {},
             onExportToDrive = {},
             onImportClick = {},
-            onSelectTag = {}
+            onSelectTag = {},
+            onOpenSettings = {}
         )
     }
 }

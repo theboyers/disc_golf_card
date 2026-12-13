@@ -34,6 +34,7 @@ import com.discgolf.card.ui.theme.AppTopBar
 import com.discgolf.card.ui.theme.EmptyState
 import com.discgolf.card.ui.theme.LoadingState
 import com.discgolf.card.ui.theme.PrimaryButton
+import com.discgolf.card.ui.theme.SettingsAction
 import com.discgolf.card.ui.theme.Space
 import com.discgolf.card.ui.theme.appColors
 
@@ -42,7 +43,8 @@ fun SummaryScreen(
     roundId: String,
     onDone: () -> Unit,
     onViewHistory: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     val app = LocalContext.current.applicationContext as DiscGolfApp
     val viewModel: RoundResultViewModel = viewModel(
@@ -55,7 +57,10 @@ fun SummaryScreen(
             AppTopBar(
                 title = stringResource(R.string.summary_title),
                 onBack = onBack,
-                actions = { ShareRoundAction(state.shareText) }
+                actions = {
+                    ShareRoundAction(state.shareText)
+                    SettingsAction(onClick = onOpenSettings)
+                }
             )
         },
         bottomBar = {

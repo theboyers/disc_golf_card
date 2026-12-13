@@ -53,6 +53,7 @@ import com.discgolf.card.ui.theme.NumberField
 import com.discgolf.card.ui.theme.PrimaryButton
 import com.discgolf.card.ui.theme.ResumeBanner
 import com.discgolf.card.ui.theme.SectionLabel
+import com.discgolf.card.ui.theme.SettingsAction
 import com.discgolf.card.ui.theme.Space
 
 class SetupActions(
@@ -72,14 +73,16 @@ class SetupActions(
     val onDiscardDraft: () -> Unit = {},
     val onDismissDraftWarning: () -> Unit = {},
     val onConfirmDiscardAndStart: () -> Unit = {},
-    val onOpenHistory: () -> Unit = {}
+    val onOpenHistory: () -> Unit = {},
+    val onOpenSettings: () -> Unit = {}
 )
 
 @Composable
 fun SetupScreen(
     onOpenScorecard: (String) -> Unit,
     onOpenDraft: (String) -> Unit,
-    onOpenHistory: () -> Unit
+    onOpenHistory: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     val app = LocalContext.current.applicationContext as DiscGolfApp
     val viewModel: SetupViewModel = viewModel(factory = SetupViewModel.factory(app.repository))
@@ -114,7 +117,8 @@ fun SetupScreen(
             onDiscardDraft = viewModel::discardDraft,
             onDismissDraftWarning = viewModel::dismissDraftWarning,
             onConfirmDiscardAndStart = viewModel::confirmDiscardDraftAndStart,
-            onOpenHistory = onOpenHistory
+            onOpenHistory = onOpenHistory,
+            onOpenSettings = onOpenSettings
         )
     )
 }
@@ -152,6 +156,7 @@ private fun SetupContent(
                     ) {
                         Text(stringResource(R.string.history))
                     }
+                    SettingsAction(onClick = actions.onOpenSettings)
                 }
             )
         },

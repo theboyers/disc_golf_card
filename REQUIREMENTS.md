@@ -27,6 +27,10 @@ Any feature or functionality that does not directly serve the requirements below
    - Make switching devices seamless via historical data transfer.
    - Exports from **any** previous version of the app must be importable into **any** future version of the app.
 
+5. **Settings & Appearance**
+   - Provide a Settings screen reachable from the app's main screens.
+   - Let the user choose a light, dark, or system (default) theme.
+
 ---
 
 ## Non-Functional Requirements
@@ -40,4 +44,5 @@ Any feature or functionality that does not directly serve the requirements below
      - Listing, displaying, and sharing past rounds
      - Exporting data in a portable format
      - Importing/transferring historical data across devices and versions
+     - App settings and appearance
      - Minimizing battery usage
