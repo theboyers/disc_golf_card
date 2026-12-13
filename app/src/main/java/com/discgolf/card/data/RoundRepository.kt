@@ -11,7 +11,8 @@ data class RoundConfig(
     val players: List<String>,
     val overallPar: Int?,
     val holeCount: Int,
-    val startingHole: Int
+    val startingHole: Int,
+    val tags: Set<RoundTag> = emptySet()
 )
 
 data class ImportResult(
@@ -43,7 +44,8 @@ class RoundRepository(private val dao: RoundDao) {
             finishedAt = null,
             overallPar = config.overallPar,
             holeCount = config.holeCount,
-            startingHole = startingHole
+            startingHole = startingHole,
+            tags = encodeTags(config.tags)
         )
         val players = config.players.mapIndexed { index, name ->
             PlayerEntity(
@@ -79,6 +81,10 @@ class RoundRepository(private val dao: RoundDao) {
 
     suspend fun updateLastHole(roundId: String, index: Int) = withContext(Dispatchers.IO) {
         dao.updateLastHole(roundId, index)
+    }
+
+    suspend fun setTags(roundId: String, tags: Set<RoundTag>) = withContext(Dispatchers.IO) {
+        dao.updateTags(roundId, encodeTags(tags))
     }
 
     suspend fun discardDraft(roundId: String) = withContext(Dispatchers.IO) {

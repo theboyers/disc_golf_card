@@ -6,14 +6,20 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.discgolf.card.data.RoundEntity
 import com.discgolf.card.data.RoundRepository
+import com.discgolf.card.data.RoundTag
 import com.discgolf.card.data.RoundWithPlayers
 import com.discgolf.card.data.holeSequence
+import com.discgolf.card.data.parseTags
 import com.discgolf.card.data.standings
 import com.discgolf.card.ui.shareText
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class ResultPlayerRow(
     val name: String,
@@ -34,10 +40,16 @@ data class ResultUiState(
     val players: List<ResultPlayerRow> = emptyList(),
     val columns: List<String> = emptyList(),
     val holes: List<ResultHoleRow> = emptyList(),
+    val tags: Set<RoundTag> = emptySet(),
     val shareText: String = ""
 )
 
-class RoundResultViewModel(repository: RoundRepository, roundId: String) : ViewModel() {
+class RoundResultViewModel(
+    private val repository: RoundRepository,
+    private val roundId: String
+) : ViewModel() {
+
+    private val tagMutex = Mutex()
 
     val state: StateFlow<ResultUiState> = repository.observeRound(roundId)
         .map { round ->
@@ -48,6 +60,17 @@ class RoundResultViewModel(repository: RoundRepository, roundId: String) : ViewM
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ResultUiState())
+
+    fun toggleTag(tag: RoundTag) {
+        viewModelScope.launch {
+            tagMutex.withLock {
+                val current = repository.observeRound(roundId).first() ?: return@withLock
+                val tags = parseTags(current.round.tags)
+                val updated = if (tag in tags) tags - tag else tags + tag
+                repository.setTags(roundId, updated)
+            }
+        }
+    }
 
     private fun build(round: RoundWithPlayers): ResultUiState {
         val entity = round.round
@@ -77,6 +100,7 @@ class RoundResultViewModel(repository: RoundRepository, roundId: String) : ViewM
             },
             columns = orderedPlayers.map { it.player.name },
             holes = holes,
+            tags = parseTags(entity.tags),
             shareText = shareText(entity, ranked)
         )
     }

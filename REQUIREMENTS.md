@@ -18,6 +18,7 @@ Any feature or functionality that does not directly serve the requirements below
    - List past rounds.
    - Display completed rounds in an easy-to-read format.
    - Provide an easy-to-share format for round results.
+   - Tag rounds (singles, team, match, skins, PDGA, club) and filter past rounds by tag.
 
 3. **Data Export & Portability**
    - Allow the user to export their data in a standard, portable format they can use elsewhere.

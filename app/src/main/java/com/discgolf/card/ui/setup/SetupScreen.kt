@@ -44,6 +44,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.discgolf.card.DiscGolfApp
 import com.discgolf.card.R
 import com.discgolf.card.data.RoundEntity
+import com.discgolf.card.data.RoundTag
+import com.discgolf.card.ui.TagChips
 import com.discgolf.card.ui.theme.AppTopBar
 import com.discgolf.card.ui.theme.ConfirmDialog
 import com.discgolf.card.ui.theme.DiscGolfCardTheme
@@ -60,6 +62,7 @@ class SetupActions(
     val onHolePreset: (Int) -> Unit = {},
     val onStartingHoleChange: (String) -> Unit = {},
     val onOverallParChange: (String) -> Unit = {},
+    val onToggleTag: (RoundTag) -> Unit = {},
     val onPlayerNameChange: (String, String) -> Unit = { _, _ -> },
     val onAddPlayer: () -> Unit = {},
     val onRemovePlayer: (String) -> Unit = {},
@@ -101,6 +104,7 @@ fun SetupScreen(
             onHolePreset = viewModel::onHolePreset,
             onStartingHoleChange = viewModel::onStartingHoleChange,
             onOverallParChange = viewModel::onOverallParChange,
+            onToggleTag = viewModel::toggleTag,
             onPlayerNameChange = viewModel::onPlayerNameChange,
             onAddPlayer = viewModel::addPlayer,
             onRemovePlayer = viewModel::removePlayer,
@@ -256,6 +260,15 @@ private fun SetupContent(
                     )
 
                     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                        SectionLabel(stringResource(R.string.setup_tags))
+                        TagChips(
+                            selected = state.tags,
+                            onToggle = actions.onToggleTag,
+                            enabled = !state.isStarting
+                        )
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                         SectionLabel(stringResource(R.string.players))
                         state.players.forEachIndexed { index, player ->
                             val playerError = if (player.id in state.errors.blankPlayerIds) {
@@ -379,6 +392,7 @@ private fun SetupPreview() {
                 players = listOf(PlayerInput(name = "Alex"), PlayerInput(name = "Sam")),
                 startingHoleText = "14",
                 overallParText = "54",
+                tags = setOf(RoundTag.SINGLES, RoundTag.CLUB),
                 isPrefilled = true
             ),
             draft = null,

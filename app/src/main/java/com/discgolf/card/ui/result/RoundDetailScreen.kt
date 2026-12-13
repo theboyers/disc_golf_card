@@ -58,7 +58,11 @@ fun RoundDetailScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.TopCenter
                 ) {
-                    RoundResultContent(state = state, showHoleTable = true)
+                    RoundResultContent(
+                        state = state,
+                        showHoleTable = true,
+                        onToggleTag = viewModel::toggleTag
+                    )
                 }
             }
         }

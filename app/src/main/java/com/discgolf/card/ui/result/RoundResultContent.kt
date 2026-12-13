@@ -48,13 +48,17 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.discgolf.card.R
 import com.discgolf.card.data.RoundEntity
+import com.discgolf.card.data.RoundTag
+import com.discgolf.card.ui.TagChips
 import com.discgolf.card.ui.formatDate
+import com.discgolf.card.ui.tagLabel
 import com.discgolf.card.ui.theme.AppCard
 import com.discgolf.card.ui.theme.DeltaText
 import com.discgolf.card.ui.theme.DiscGolfCardTheme
 import com.discgolf.card.ui.theme.ScoreTableTextStyle
 import com.discgolf.card.ui.theme.ScoreTotalSmallTextStyle
 import com.discgolf.card.ui.theme.ScoreTotalTextStyle
+import com.discgolf.card.ui.theme.SectionLabel
 import com.discgolf.card.ui.theme.Space
 import kotlin.math.roundToInt
 
@@ -82,7 +86,8 @@ fun ShareRoundAction(shareText: String) {
 fun RoundResultContent(
     state: ResultUiState,
     showHoleTable: Boolean,
-    footer: (@Composable () -> Unit)? = null
+    footer: (@Composable () -> Unit)? = null,
+    onToggleTag: ((RoundTag) -> Unit)? = null
 ) {
     val round = state.round ?: return
 
@@ -136,6 +141,19 @@ fun RoundResultContent(
                     Text(
                         text = stringResource(R.string.started_hole, round.startingHole),
                         style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (onToggleTag != null) {
+                    SectionLabel(
+                        text = stringResource(R.string.tags),
+                        modifier = Modifier.padding(top = Space.sm)
+                    )
+                    TagChips(selected = state.tags, onToggle = onToggleTag)
+                } else if (state.tags.isNotEmpty()) {
+                    Text(
+                        text = state.tags.map { tagLabel(it) }.joinToString(" · "),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -487,7 +505,8 @@ private val previewState = ResultUiState(
         finishedAt = 1_760_003_600_000,
         overallPar = 54,
         holeCount = 18,
-        startingHole = 14
+        startingHole = 14,
+        tags = "singles,club"
     ),
     players = listOf(
         ResultPlayerRow("Alex", 52, 1, -2),
@@ -495,6 +514,7 @@ private val previewState = ResultUiState(
     ),
     columns = listOf("Alex", "Sam"),
     holes = previewHoles(),
+    tags = setOf(RoundTag.SINGLES, RoundTag.CLUB),
     shareText = "preview"
 )
 
@@ -511,5 +531,29 @@ private fun ResultPreview() {
 private fun ResultDarkPreview() {
     DiscGolfCardTheme(darkTheme = true) {
         RoundResultContent(state = previewState, showHoleTable = true)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ResultEditTagsPreview() {
+    DiscGolfCardTheme {
+        RoundResultContent(
+            state = previewState,
+            showHoleTable = true,
+            onToggleTag = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun ResultEditTagsDarkPreview() {
+    DiscGolfCardTheme(darkTheme = true) {
+        RoundResultContent(
+            state = previewState,
+            showHoleTable = true,
+            onToggleTag = {}
+        )
     }
 }

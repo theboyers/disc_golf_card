@@ -4,6 +4,7 @@ import com.discgolf.card.data.MAX_PLAYERS
 import com.discgolf.card.data.PlayerEntity
 import com.discgolf.card.data.PlayerWithScores
 import com.discgolf.card.data.RoundEntity
+import com.discgolf.card.data.RoundTag
 import com.discgolf.card.data.RoundWithPlayers
 import com.discgolf.card.ui.setup.PlayerInput
 import com.discgolf.card.ui.setup.SetupErrors
@@ -22,6 +23,7 @@ class SetupPrefillTest {
         overallPar: Int? = 54,
         holeCount: Int = 18,
         startingHole: Int = 1,
+        tags: String = "",
         players: List<Pair<String, Int>> = listOf("Alex" to 0, "Sam" to 1)
     ) = RoundWithPlayers(
         round = RoundEntity(
@@ -32,7 +34,8 @@ class SetupPrefillTest {
             finishedAt = 2_000L,
             overallPar = overallPar,
             holeCount = holeCount,
-            startingHole = startingHole
+            startingHole = startingHole,
+            tags = tags
         ),
         players = players.map { (name, position) ->
             PlayerWithScores(
@@ -148,5 +151,19 @@ class SetupPrefillTest {
         val seeded = seedFromRound(round(), SetupUiState(showDraftWarning = true))
 
         assertTrue(seeded.showDraftWarning)
+    }
+
+    @Test
+    fun `tags are copied from the last finished round`() {
+        val seeded = seedFromRound(round(tags = "singles,club"), SetupUiState())
+
+        assertEquals(setOf(RoundTag.SINGLES, RoundTag.CLUB), seeded.tags)
+    }
+
+    @Test
+    fun `user selected tag leaves state unchanged`() {
+        val current = SetupUiState(tags = setOf(RoundTag.CLUB))
+
+        assertSame(current, seedFromRound(round(), current))
     }
 }

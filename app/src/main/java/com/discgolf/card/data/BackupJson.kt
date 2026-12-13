@@ -30,7 +30,9 @@ data class RoundDto(
     val overallPar: Int? = null,
     val holeCount: Int,
     val startingHole: Int = 1,
-    val players: List<PlayerDto> = emptyList()
+    val players: List<PlayerDto> = emptyList(),
+    /** Raw tag keys. Unknown keys are dropped on import and never invalidate a round. */
+    val tags: List<String> = emptyList()
 )
 
 @Serializable
@@ -107,7 +109,8 @@ fun RoundWithPlayers.toDto(): RoundDto = RoundDto(
                 .sortedBy { it.holeNumber }
                 .map { HoleScoreDto(hole = it.holeNumber, strokes = it.strokes) }
         )
-    }
+    },
+    tags = parseTags(round.tags).map { it.key }
 )
 
 /** Missing finish timestamps from older exports become completed rounds at start time. */
@@ -150,7 +153,8 @@ fun RoundDto.toEntities(): Triple<RoundEntity, List<PlayerEntity>, List<HoleScor
         finishedAt = finishedAt,
         overallPar = overallPar,
         holeCount = holeCount,
-        startingHole = startingHole
+        startingHole = startingHole,
+        tags = encodeTags(parseTags(tags))
     )
     val playerEntities = players.mapIndexed { index, player ->
         PlayerEntity(

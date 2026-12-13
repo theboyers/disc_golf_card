@@ -43,6 +43,9 @@ abstract class RoundDao {
     @Query("UPDATE rounds SET lastHoleIndex = :index WHERE id = :id")
     abstract suspend fun updateLastHole(id: String, index: Int)
 
+    @Query("UPDATE rounds SET tags = :tags WHERE id = :id")
+    abstract suspend fun updateTags(id: String, tags: String)
+
     @Query(
         """
         UPDATE hole_scores

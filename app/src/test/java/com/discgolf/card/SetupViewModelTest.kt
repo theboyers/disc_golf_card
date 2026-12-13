@@ -166,6 +166,8 @@ class SetupViewModelTest {
 
         override suspend fun updateLastHole(id: String, index: Int) = unused()
 
+        override suspend fun updateTags(id: String, tags: String) = unused()
+
         override suspend fun adjustStrokes(roundId: String, playerId: String, hole: Int, delta: Int) =
             unused()
 

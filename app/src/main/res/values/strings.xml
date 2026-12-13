@@ -21,6 +21,14 @@
     <string name="starting_hole_range_error">Enter a number from 1 to %1$d</string>
     <string name="overall_par">Overall par (optional)</string>
     <string name="par_range_error">Enter a par from 1 to 999</string>
+    <string name="setup_tags">Tags (optional)</string>
+    <string name="tags">Tags</string>
+    <string name="tag_singles">Singles</string>
+    <string name="tag_team">Team</string>
+    <string name="tag_match">Match</string>
+    <string name="tag_skins">Skins</string>
+    <string name="tag_pdga">PDGA</string>
+    <string name="tag_club">Club</string>
     <string name="players">Players</string>
     <string name="player_n">Player %1$d</string>
     <string name="player_name_error">Enter a name or remove this player</string>
@@ -73,6 +81,10 @@
     <string name="history_title">History</string>
     <string name="history_empty_title">No rounds yet</string>
     <string name="history_empty_message">Finish a round and it will show up here.</string>
+    <string name="history_filter_empty">No rounds with this tag</string>
+    <string name="history_filter_empty_message">No rounds in your history have this tag yet.</string>
+    <string name="show_all">Show all</string>
+    <string name="filter_all">All</string>
     <string name="start_a_round">Start a round</string>
     <string name="history_won_by">Won by %1$s</string>
     <string name="history_tied">Tied: %1$s</string>

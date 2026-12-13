@@ -9,6 +9,7 @@ import com.discgolf.card.data.MAX_PLAYERS
 import com.discgolf.card.data.RoundConfig
 import com.discgolf.card.data.RoundEntity
 import com.discgolf.card.data.RoundRepository
+import com.discgolf.card.data.RoundTag
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -41,6 +42,7 @@ data class SetupUiState(
     val holeCountText: String = "18",
     val startingHoleText: String = "1",
     val overallParText: String = "",
+    val tags: Set<RoundTag> = emptySet(),
     val errors: SetupErrors = SetupErrors(),
     val isStarting: Boolean = false,
     val showDraftWarning: Boolean = false,
@@ -173,6 +175,10 @@ class SetupViewModel(private val repository: RoundRepository) : ViewModel() {
         }
     }
 
+    fun toggleTag(tag: RoundTag) = update {
+        copy(tags = if (tag in tags) tags - tag else tags + tag, isPrefilled = false)
+    }
+
     fun onPlayerNameChange(id: String, name: String) = update {
         val player = players.firstOrNull { it.id == id }
         if (player == null || player.name == name) {
@@ -234,7 +240,8 @@ class SetupViewModel(private val repository: RoundRepository) : ViewModel() {
                     players = current.players.map { it.name },
                     overallPar = current.overallParText.toIntOrNull(),
                     holeCount = holeCount,
-                    startingHole = current.startingHoleText.toIntOrNull() ?: 1
+                    startingHole = current.startingHoleText.toIntOrNull() ?: 1,
+                    tags = current.tags
                 )
             )
             _state.value = _state.value.copy(isStarting = false)

@@ -1,5 +1,6 @@
 package com.discgolf.card.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -17,7 +18,8 @@ data class RoundEntity(
     val overallPar: Int?,
     val holeCount: Int,
     val startingHole: Int,
-    val lastHoleIndex: Int = 0
+    val lastHoleIndex: Int = 0,
+    @ColumnInfo(defaultValue = "''") val tags: String = ""
 )
 
 @Entity(

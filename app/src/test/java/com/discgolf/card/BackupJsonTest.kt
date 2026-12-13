@@ -4,8 +4,10 @@ import com.discgolf.card.data.BackupJson
 import com.discgolf.card.data.HoleScoreDto
 import com.discgolf.card.data.PlayerDto
 import com.discgolf.card.data.RoundDto
+import com.discgolf.card.data.RoundTag
 import com.discgolf.card.data.isValid
 import com.discgolf.card.data.normalizedForImport
+import com.discgolf.card.data.parseTags
 import com.discgolf.card.data.toEntities
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -275,6 +277,64 @@ class BackupJsonTest {
 
         assertEquals("", normalized.players.single().name)
         assertFalse(normalized.isValid())
+    }
+
+    @Test
+    fun `tags survive encode decode and toEntities`() {
+        val tagged = round().copy(tags = listOf("club", "singles"))
+
+        val encoded = BackupJson.encode(listOf(tagged), exportedAt = 1L)
+        val restored = BackupJson.decode(encoded).rounds.single()
+
+        assertEquals(listOf("club", "singles"), restored.tags)
+        assertTrue(restored.isValid())
+
+        val (entity, _, _) = restored.toEntities()
+        assertEquals("singles,club", entity.tags)
+        assertEquals(
+            setOf(RoundTag.SINGLES, RoundTag.CLUB),
+            parseTags(entity.tags)
+        )
+    }
+
+    @Test
+    fun `v1 round without tags decodes to empty tags and stays valid`() {
+        val json = """
+            {
+              "schemaVersion": 1,
+              "exportedAt": 1,
+              "rounds": [
+                {
+                  "id": "r1",
+                  "courseName": "Oak Ridge",
+                  "startedAt": 10,
+                  "holeCount": 1,
+                  "players": [
+                    {"id": "p", "name": "Alex", "scores": [{"hole": 1, "strokes": 3}]}
+                  ]
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val restored = BackupJson.decode(json).rounds.single()
+
+        assertTrue(restored.tags.isEmpty())
+        assertTrue(restored.isValid())
+        assertEquals("", restored.toEntities().first.tags)
+    }
+
+    @Test
+    fun `unknown and mixed case tags are normalized or dropped on import`() {
+        val tagged = round().copy(tags = listOf("Singles", "nope", " PDGA ", "team"))
+
+        val (entity, _, _) = tagged.toEntities()
+
+        assertEquals("singles,team,pdga", entity.tags)
+        assertEquals(
+            setOf(RoundTag.SINGLES, RoundTag.TEAM, RoundTag.PDGA),
+            parseTags(entity.tags)
+        )
     }
 
     @Test

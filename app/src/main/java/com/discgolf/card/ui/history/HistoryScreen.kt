@@ -7,6 +7,7 @@ import android.content.res.Configuration
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,11 +20,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -53,8 +54,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.discgolf.card.DiscGolfApp
 import com.discgolf.card.R
+import com.discgolf.card.data.RoundTag
+import com.discgolf.card.ui.AppFilterChip
 import com.discgolf.card.ui.formatDelta
 import com.discgolf.card.ui.importResultMessage
+import com.discgolf.card.ui.tagLabel
 import com.discgolf.card.ui.theme.AppCard
 import com.discgolf.card.ui.theme.AppTopBar
 import com.discgolf.card.ui.theme.ConfirmDialog
@@ -124,7 +128,8 @@ fun HistoryScreen(
         onStartRound = onStartRound,
         onDeleteClick = { pendingDelete = it },
         onExportToDrive = viewModel::shareBackup,
-        onImportClick = { importLauncher.launch(arrayOf("*/*")) }
+        onImportClick = { importLauncher.launch(arrayOf("*/*")) },
+        onSelectTag = viewModel::selectTag
     )
 
     pendingDelete?.let { row ->
@@ -151,7 +156,8 @@ private fun HistoryContent(
     onStartRound: () -> Unit,
     onDeleteClick: (HistoryRow) -> Unit,
     onExportToDrive: () -> Unit,
-    onImportClick: () -> Unit
+    onImportClick: () -> Unit,
+    onSelectTag: (RoundTag?) -> Unit
 ) {
     var menuOpen by remember { mutableStateOf(false) }
 
@@ -203,7 +209,7 @@ private fun HistoryContent(
         ) {
             when {
                 state.isLoading -> LoadingState()
-                state.rows.isEmpty() -> EmptyState(
+                state.rows.isEmpty() && !state.showTagFilter -> EmptyState(
                     icon = Icons.AutoMirrored.Rounded.List,
                     title = stringResource(R.string.history_empty_title),
                     message = stringResource(R.string.history_empty_message),
@@ -216,23 +222,75 @@ private fun HistoryContent(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.TopCenter
                 ) {
-                    LazyColumn(
+                    Column(
                         modifier = Modifier
                             .widthIn(max = 600.dp)
-                            .fillMaxSize(),
-                        contentPadding = PaddingValues(Space.lg),
-                        verticalArrangement = Arrangement.spacedBy(Space.md)
+                            .fillMaxSize()
                     ) {
-                        items(state.rows, key = { it.id }) { row ->
-                            HistoryRowCard(
-                                row = row,
-                                onClick = { onRoundClick(row.id) },
-                                onDeleteClick = { onDeleteClick(row) }
+                        if (state.showTagFilter) {
+                            HistoryTagFilter(
+                                selectedTag = state.selectedTag,
+                                onSelectTag = onSelectTag
                             )
+                        }
+                        if (state.rows.isEmpty()) {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                EmptyState(
+                                    icon = Icons.AutoMirrored.Rounded.List,
+                                    title = stringResource(R.string.history_filter_empty),
+                                    message = stringResource(R.string.history_filter_empty_message),
+                                    actionLabel = stringResource(R.string.show_all),
+                                    onAction = { onSelectTag(null) }
+                                )
+                            }
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(Space.lg),
+                                verticalArrangement = Arrangement.spacedBy(Space.md)
+                            ) {
+                                items(state.rows, key = { it.id }) { row ->
+                                    HistoryRowCard(
+                                        row = row,
+                                        onClick = { onRoundClick(row.id) },
+                                        onDeleteClick = { onDeleteClick(row) }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun HistoryTagFilter(
+    selectedTag: RoundTag?,
+    onSelectTag: (RoundTag?) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = Space.lg, vertical = Space.sm),
+        horizontalArrangement = Arrangement.spacedBy(Space.sm)
+    ) {
+        AppFilterChip(
+            label = stringResource(R.string.filter_all),
+            selected = selectedTag == null,
+            onClick = { onSelectTag(null) }
+        )
+        RoundTag.entries.forEach { tag ->
+            AppFilterChip(
+                label = tagLabel(tag),
+                selected = selectedTag == tag,
+                onClick = { onSelectTag(if (selectedTag == tag) null else tag) }
+            )
         }
     }
 }
@@ -296,6 +354,18 @@ private fun HistoryRowCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (row.tags.isNotEmpty()) {
+                    val tagLine = buildList {
+                        for (tag in row.tags) add(tagLabel(tag))
+                    }.joinToString(" · ")
+                    Text(
+                        text = tagLine,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 Text(
                     text = resultLabel,
                     style = MaterialTheme.typography.bodyMedium,
@@ -334,8 +404,14 @@ private fun HistoryPreview() {
             state = HistoryUiState(
                 isLoading = false,
                 rows = listOf(
-                    HistoryRow("1", "Birch Park", "Blue", "Nov 12, 2026", listOf("Alex"), 52, -2),
-                    HistoryRow("2", "Oak Ridge", "", "Nov 4, 2026", listOf("Sam", "Alex"), 57, 3)
+                    HistoryRow(
+                        "1", "Birch Park", "Blue", "Nov 12, 2026", listOf("Alex"), 52, -2,
+                        tags = setOf(RoundTag.SINGLES)
+                    ),
+                    HistoryRow(
+                        "2", "Oak Ridge", "", "Nov 4, 2026", listOf("Sam", "Alex"), 57, 3,
+                        tags = setOf(RoundTag.TEAM, RoundTag.CLUB)
+                    )
                 )
             ),
             snackbarHostState = remember { SnackbarHostState() },
@@ -344,7 +420,59 @@ private fun HistoryPreview() {
             onStartRound = {},
             onDeleteClick = {},
             onExportToDrive = {},
-            onImportClick = {}
+            onImportClick = {},
+            onSelectTag = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HistoryFilterPreview() {
+    DiscGolfCardTheme {
+        HistoryContent(
+            state = HistoryUiState(
+                isLoading = false,
+                rows = listOf(
+                    HistoryRow(
+                        "1", "Birch Park", "Blue", "Nov 12, 2026", listOf("Alex"), 52, -2,
+                        tags = setOf(RoundTag.SINGLES)
+                    )
+                ),
+                selectedTag = RoundTag.SINGLES,
+                showTagFilter = true
+            ),
+            snackbarHostState = remember { SnackbarHostState() },
+            onBack = {},
+            onRoundClick = {},
+            onStartRound = {},
+            onDeleteClick = {},
+            onExportToDrive = {},
+            onImportClick = {},
+            onSelectTag = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun HistoryFilterDarkPreview() {
+    DiscGolfCardTheme(darkTheme = true) {
+        HistoryContent(
+            state = HistoryUiState(
+                isLoading = false,
+                rows = emptyList(),
+                selectedTag = RoundTag.PDGA,
+                showTagFilter = true
+            ),
+            snackbarHostState = remember { SnackbarHostState() },
+            onBack = {},
+            onRoundClick = {},
+            onStartRound = {},
+            onDeleteClick = {},
+            onExportToDrive = {},
+            onImportClick = {},
+            onSelectTag = {}
         )
     }
 }
@@ -361,7 +489,8 @@ private fun HistoryDarkPreview() {
             onStartRound = {},
             onDeleteClick = {},
             onExportToDrive = {},
-            onImportClick = {}
+            onImportClick = {},
+            onSelectTag = {}
         )
     }
 }

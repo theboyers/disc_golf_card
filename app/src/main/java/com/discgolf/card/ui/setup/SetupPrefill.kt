@@ -3,6 +3,7 @@ package com.discgolf.card.ui.setup
 import com.discgolf.card.data.MAX_HOLES
 import com.discgolf.card.data.MAX_PLAYERS
 import com.discgolf.card.data.RoundWithPlayers
+import com.discgolf.card.data.parseTags
 
 /**
  * Seeds a pristine setup form from the most recently finished round so the common
@@ -27,6 +28,7 @@ fun seedFromRound(latest: RoundWithPlayers, current: SetupUiState): SetupUiState
         holeCountText = round.holeCount.takeIf { it in 1..MAX_HOLES }?.toString() ?: "18",
         startingHoleText = "1",
         overallParText = round.overallPar?.takeIf { it in 1..999 }?.toString() ?: "",
+        tags = parseTags(round.tags),
         errors = SetupErrors()
     )
 }
@@ -37,5 +39,6 @@ private fun SetupUiState.isPristine(): Boolean =
         overallParText.isBlank() &&
         holeCountText == "18" &&
         startingHoleText == "1" &&
+        tags.isEmpty() &&
         players.size == 1 &&
         players.single().name.isBlank()

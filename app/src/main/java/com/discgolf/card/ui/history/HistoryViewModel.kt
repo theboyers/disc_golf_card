@@ -8,7 +8,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.discgolf.card.data.FileTransfer
 import com.discgolf.card.data.ImportResult
 import com.discgolf.card.data.RoundRepository
+import com.discgolf.card.data.RoundTag
 import com.discgolf.card.data.RoundWithPlayers
+import com.discgolf.card.data.parseTags
 import com.discgolf.card.data.standings
 import com.discgolf.card.ui.backupFileName
 import com.discgolf.card.ui.formatDate
@@ -17,6 +19,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -29,14 +33,33 @@ data class HistoryRow(
     val dateText: String,
     val winnerNames: List<String>,
     val total: Int?,
-    val delta: Int?
+    val delta: Int?,
+    val tags: Set<RoundTag> = emptySet()
 )
 
 data class HistoryUiState(
     val isLoading: Boolean = true,
     val rows: List<HistoryRow> = emptyList(),
-    val isTransferring: Boolean = false
+    val isTransferring: Boolean = false,
+    val selectedTag: RoundTag? = null,
+    val showTagFilter: Boolean = false
 )
+
+/** Applies the history tag filter to [allRows], preserving their order. */
+fun historyState(
+    allRows: List<HistoryRow>,
+    selected: RoundTag?,
+    isTransferring: Boolean
+): HistoryUiState {
+    val active = selected?.takeIf { allRows.isNotEmpty() }
+    return HistoryUiState(
+        isLoading = false,
+        rows = if (active == null) allRows else allRows.filter { active in it.tags },
+        isTransferring = isTransferring,
+        selectedTag = active,
+        showTagFilter = active != null || allRows.any { it.tags.isNotEmpty() }
+    )
+}
 
 sealed interface HistoryMessage {
     data object ExportEmpty : HistoryMessage
@@ -52,21 +75,28 @@ class HistoryViewModel(
 ) : ViewModel() {
 
     private val transferring = MutableStateFlow(false)
+    private val selectedTag = MutableStateFlow<RoundTag?>(null)
     private val _messages = Channel<HistoryMessage>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
     private val _shareFiles = Channel<File>(Channel.BUFFERED)
     val shareFiles = _shareFiles.receiveAsFlow()
 
+    private val allRows = repository.observeHistory()
+        .map { rounds -> rounds.map { it.toRow() } }
+        .onEach { rows -> if (rows.isEmpty()) selectedTag.value = null }
+
     val state: StateFlow<HistoryUiState> = combine(
-        repository.observeHistory(),
-        transferring
-    ) { rounds, isTransferring ->
-        HistoryUiState(
-            isLoading = false,
-            rows = rounds.map { it.toRow() },
-            isTransferring = isTransferring
-        )
+        allRows,
+        transferring,
+        selectedTag
+    ) { rows, isTransferring, tag ->
+        historyState(rows, tag, isTransferring)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HistoryUiState())
+
+    /** Selects a single tag filter, or `null` for all rounds. */
+    fun selectTag(tag: RoundTag?) {
+        selectedTag.value = tag
+    }
 
     fun delete(roundId: String) {
         viewModelScope.launch {
@@ -117,7 +147,8 @@ class HistoryViewModel(
             dateText = formatDate(round.startedAt),
             winnerNames = ranked.filter { it.rank == 1 }.map { it.player.player.name },
             total = top?.total,
-            delta = top?.delta
+            delta = top?.delta,
+            tags = parseTags(round.tags)
         )
     }
 

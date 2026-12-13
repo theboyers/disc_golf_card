@@ -162,6 +162,18 @@ class RoundDaoTest {
         assertEquals(0, count("rounds"))
     }
 
+    @Test
+    fun updateTagsChangesOnlyThatRoundsTags() = runBlocking {
+        val first = repository.startRound(config)
+        repository.finishRound(first)
+        val second = repository.startRound(config)
+
+        dao.updateTags(first, "singles,club")
+
+        assertEquals("singles,club", dao.observeRound(first).first()!!.round.tags)
+        assertEquals("", dao.observeRound(second).first()!!.round.tags)
+    }
+
     private suspend fun strokesFor(roundId: String, playerId: String, hole: Int): Int =
         dao.observeRound(roundId).first()!!
             .players.first { it.player.id == playerId }
