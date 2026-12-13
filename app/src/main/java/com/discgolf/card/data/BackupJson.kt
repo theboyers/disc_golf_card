@@ -1,8 +1,12 @@
 package com.discgolf.card.data
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
 import java.util.UUID
 
 const val SCHEMA_VERSION = 1
@@ -11,7 +15,9 @@ const val SCHEMA_VERSION = 1
 data class BackupFile(
     val schemaVersion: Int = SCHEMA_VERSION,
     val exportedAt: Long = 0L,
-    val rounds: List<RoundDto> = emptyList()
+    val rounds: List<RoundDto> = emptyList(),
+    /** Rounds skipped during import because they could not be decoded. Never exported. */
+    @Transient val unreadableRounds: Int = 0
 )
 
 @Serializable
@@ -53,12 +59,34 @@ object BackupJson {
         format.encodeToString(BackupFile(exportedAt = exportedAt, rounds = rounds))
 
     fun decode(text: String): BackupFile {
-        val file = format.decodeFromString<BackupFile>(text)
+        val root = format.parseToJsonElement(text)
+        require(root is JsonObject) { "Backup root must be a JSON object" }
+
+        // Decode the header without touching `rounds` so one broken round cannot fail the file.
+        val header = JsonObject(root.filterKeys { it != ROUNDS_KEY })
+        val file = format.decodeFromJsonElement<BackupFile>(header)
         require(file.schemaVersion == SCHEMA_VERSION) {
             "Unsupported backup version ${file.schemaVersion}"
         }
-        return file
+
+        val roundsElement = root[ROUNDS_KEY]
+        if (roundsElement == null) return file
+
+        require(roundsElement is JsonArray) { "Backup $ROUNDS_KEY must be an array" }
+
+        var unreadable = 0
+        val rounds = roundsElement.mapNotNull { element ->
+            try {
+                format.decodeFromJsonElement<RoundDto>(element)
+            } catch (skipped: IllegalArgumentException) {
+                unreadable++
+                null
+            }
+        }
+        return file.copy(rounds = rounds, unreadableRounds = unreadable)
     }
+
+    private const val ROUNDS_KEY = "rounds"
 }
 
 fun RoundWithPlayers.toDto(): RoundDto = RoundDto(

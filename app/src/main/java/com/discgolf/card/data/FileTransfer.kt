@@ -30,7 +30,8 @@ class FileTransfer(context: Context, private val repository: RoundRepository) {
             val text = resolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
                 ?: error("Could not read the selected file")
             val file = BackupJson.decode(text)
-            repository.import(file.rounds)
+            val result = repository.import(file.rounds)
+            result.copy(skippedInvalid = result.skippedInvalid + file.unreadableRounds)
         }
     }
 }

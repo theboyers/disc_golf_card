@@ -90,6 +90,124 @@ class BackupJsonTest {
     }
 
     @Test
+    fun `structurally bad rounds are skipped and counted`() {
+        val json = """
+            {
+              "schemaVersion": 1,
+              "exportedAt": 1,
+              "rounds": [
+                {
+                  "id": "good-1",
+                  "courseName": "Birch Park",
+                  "startedAt": 1000,
+                  "holeCount": 1,
+                  "players": [
+                    {"id": "p1", "name": "Alex", "scores": [{"hole": 1, "strokes": 3}]}
+                  ]
+                },
+                {
+                  "id": "bad-null-course",
+                  "courseName": null,
+                  "startedAt": 1000,
+                  "holeCount": 1,
+                  "players": [
+                    {"id": "p1", "name": "Alex", "scores": [{"hole": 1, "strokes": 3}]}
+                  ]
+                },
+                {
+                  "id": "bad-score",
+                  "courseName": "Oak Ridge",
+                  "startedAt": 1000,
+                  "holeCount": 1,
+                  "players": [
+                    {"id": "p1", "name": "Alex", "scores": [{"hole": 1}]}
+                  ]
+                },
+                42,
+                {
+                  "id": "good-2",
+                  "courseName": "Oak Ridge",
+                  "startedAt": 2000,
+                  "holeCount": 1,
+                  "players": [
+                    {"id": "p9", "name": "Sam", "scores": [{"hole": 1, "strokes": 4}]}
+                  ]
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val decoded = BackupJson.decode(json)
+
+        assertEquals(1, decoded.schemaVersion)
+        assertEquals(1L, decoded.exportedAt)
+        assertEquals(3, decoded.unreadableRounds)
+        assertEquals(listOf("good-1", "good-2"), decoded.rounds.map { it.id })
+        assertTrue(decoded.rounds.all { it.isValid() })
+    }
+
+    @Test
+    fun `future schema version is rejected even with an unreadable round`() {
+        val json = """
+            {
+              "schemaVersion": 2,
+              "exportedAt": 1,
+              "rounds": [{"id": "bad"}]
+            }
+        """.trimIndent()
+
+        try {
+            BackupJson.decode(json)
+            fail("Expected unsupported version failure")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message.orEmpty().contains("Unsupported backup version"))
+        }
+    }
+
+    @Test
+    fun `non-array rounds are rejected`() {
+        listOf(
+            """{"schemaVersion": 1, "exportedAt": 1, "rounds": {"id": "r"}}""",
+            """{"schemaVersion": 1, "exportedAt": 1, "rounds": null}"""
+        ).forEach { json ->
+            try {
+                BackupJson.decode(json)
+                fail("Expected rejection for $json")
+            } catch (expected: IllegalArgumentException) {
+                assertFalse(expected.message.orEmpty().contains("Unsupported backup version"))
+            }
+        }
+    }
+
+    @Test
+    fun `non-object root is rejected`() {
+        listOf("[]", "\"just a string\"", "null").forEach { json ->
+            try {
+                BackupJson.decode(json)
+                fail("Expected rejection for $json")
+            } catch (expected: IllegalArgumentException) {
+                assertTrue(expected.message.orEmpty().isNotEmpty())
+            }
+        }
+    }
+
+    @Test
+    fun `missing rounds decodes as empty list`() {
+        val decoded = BackupJson.decode("""{"schemaVersion": 1, "exportedAt": 1}""")
+
+        assertTrue(decoded.rounds.isEmpty())
+        assertEquals(0, decoded.unreadableRounds)
+    }
+
+    @Test
+    fun `encode never emits the unreadable round counter`() {
+        val encoded = BackupJson.encode(listOf(round()), exportedAt = 1L)
+
+        assertFalse(encoded.contains("unreadableRounds"))
+        assertEquals(1, BackupJson.decode(encoded).rounds.size)
+    }
+
+    @Test
     fun `validation rejects malformed rounds`() {
         assertFalse(round(holeCount = 0).isValid())
         assertFalse(round(startingHole = 3).isValid())
